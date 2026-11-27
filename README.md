@@ -10,18 +10,22 @@ TODO: Llenar
 
 ## Como Instalar
 
-Python 3.6, Django 5.
+Python 3.13, Django 5.0.
 
 ### Para desarrollar
 ```bash
-uv init .venv
-source .venv/bin/activate
-python manage.py makemigrations
-python manage.py migrate
+uv venv .venv
+.venv/bin/pip install -r requirements.txt -r requirements-dev.txt
 
-python manage.py createsuperuser
-python manage.py runserver
+.venv/bin/python nutriapp/manage.py makemigrations
+.venv/bin/python nutriapp/manage.py migrate
+.venv/bin/python nutriapp/manage.py createsuperuser
 ```
+
+Usá `make` desde la raíz del repo para los comandos de siempre
+(`make check`, `make test`, `make test-e2e`, `make run`, `make help`).
+Nota: `manage.py` está en `nutriapp/`, y los tests corren desde ese directorio.
+Los tests e2e necesitan un navegador: `make playwright`.
 
 ### Docker crudo
 
