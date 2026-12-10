@@ -61,6 +61,10 @@ class Report:
 
 
 def check(path, sheet_name):
+    """Scan ``sheet_name`` in workbook at ``path`` for data quality and deduplication issues.
+
+    Returns a ``Report`` object recording all encountered warning and error messages.
+    """
     sheet = read_sheet(path, sheet_name)
     rep = Report()
     codes = {}          # upper-cased code -> [rows]

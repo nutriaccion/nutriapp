@@ -178,6 +178,10 @@ class RequestFormatter(logging.Formatter):
         super().__init__(fmt=fmt, datefmt=datefmt, style=style, validate=validate)
 
     def format(self, record):
+        """Format ``record`` with HTTP request details prepended to the message.
+
+        When HTTP request attributes or status code are present on ``record``, prepends them to ``record.msg`` before formatting and restores the original message afterward.
+        """
         req = getattr(record, "request", None)
         status = getattr(record, "status_code", None)
         method = getattr(req, "method", None) if req else None

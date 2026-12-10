@@ -61,6 +61,10 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        """Generate synthetic patient records, families, and longitudinal visit metrics.
+
+        When ``dry_run`` is true, rolls back database changes after simulation. Raises ``CommandError`` on invalid argument ranges or when existing records are found without ``force``.
+        """
         has_existing_records = Patient.objects.exists() or Visit.objects.exists()
         if has_existing_records and not options["force"]:
             raise CommandError(

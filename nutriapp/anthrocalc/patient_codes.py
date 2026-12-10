@@ -28,6 +28,7 @@ def get_org_prefix() -> str:
 
 
 def _letters_only(value: str) -> str:
+    """Return uppercase ASCII letters extracted from ``value`` with accents stripped."""
     normalized = unicodedata.normalize("NFD", value or "")
     without_accents = "".join(c for c in normalized if unicodedata.category(c) != "Mn")
     return "".join(c for c in without_accents.upper() if c.isalpha())

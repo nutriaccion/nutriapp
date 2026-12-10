@@ -24,6 +24,10 @@ def sweet_toast_melt(melty_df, vname="z-val", tabla_source=None):
 
 
 def run_demo(file_path=None):
+    """Calculate and return weight-for-age and height-for-age z-score DataFrames from demo spreadsheet data.
+
+    Reads ``file_path`` (defaulting to ``ej_nim.xls``) and raises ``FileNotFoundError`` if the spreadsheet does not exist.
+    """
     if file_path is None:
         file_path = os.path.join(os.path.dirname(__file__), "ej_nim.xls")
     if not os.path.exists(file_path):

@@ -96,6 +96,10 @@ class IdentityColumns:
 
     @classmethod
     def from_dict(cls, data: dict) -> IdentityColumns:
+        """Create an ``IdentityColumns`` instance from a dictionary of column mappings.
+
+        Raises ``ProfileError`` when unexpected keys are present or when required ``name`` or ``dob`` fields are missing.
+        """
         unknown = set(data) - {f for f in cls.__dataclass_fields__}
         if unknown:
             raise ProfileError(f"unknown identity columns: {sorted(unknown)}")
@@ -217,6 +221,7 @@ class Block:
             raise ProfileError(f"block {data.get('number')!r} is missing {exc}") from exc
 
     def to_dict(self) -> dict:
+        """Return a dictionary representation of the measurement block with column indices converted to spreadsheet column letters."""
         out = {
             "number": self.number,
             "weight": _letter(self.weight_col),
@@ -686,6 +691,10 @@ def read_occasion(
 def read_patient(
     sheet, row: int, group: RowGroup, profile: SheetProfile, today: dt.date
 ) -> tuple[PatientRecord | None, SkippedRow | None]:
+    """Read one child's record and measurement occasions from ``row``.
+
+    Returns ``(None, None)`` when the row has no name, or ``(None, SkippedRow)`` when date of birth is missing or invalid.
+    """
     identity = profile.identity
     name = _text(_cell(sheet, row, identity.name))
     if not name:
@@ -752,6 +761,10 @@ def read_patient(
 def parse_sheet(
     sheet, profile: SheetProfile = DEFAULT_PROFILE, today: dt.date | None = None
 ) -> ParseResult:
+    """Parse worksheet rows into patient records and skipped rows according to ``profile``.
+
+    Defaults ``today`` to the current date when omitted.
+    """
     today = today or dt.date.today()
     result = ParseResult()
     for group in profile.row_groups:

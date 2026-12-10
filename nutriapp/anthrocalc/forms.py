@@ -187,6 +187,10 @@ class PatientForm(forms.ModelForm):
         return cleaned_data
 
     def save(self, commit=True):
+        """Save the patient instance, creating or updating related family and community associations.
+
+        Creates a new ``Community`` or ``Family`` when new names are provided, and updates the family community when changed.
+        """
         instance = super().save(commit=False)
         new_family_name = self.cleaned_data.get("new_family_name")
         family = self.cleaned_data.get("family")
@@ -231,6 +235,7 @@ class VisitForm(forms.ModelForm):
         self.fields["multiple_visit"].queryset = jornadas_for_patient(patient)
 
     def clean(self):
+        """Validate that the selected jornada belongs to the patient's community."""
         cleaned_data = super().clean()
         patient = cleaned_data.get("patient")
         multiple_visit = cleaned_data.get("multiple_visit")
@@ -321,6 +326,10 @@ class MetricForm(forms.ModelForm):
         use_yes_no_unknown_fields(self, METRIC_CLINICAL_FLAGS)
 
     def clean(self):
+        """Validate that either an existing visit or a patient is selected and the jornada matches the patient community.
+
+        Clears ``multiple_visit`` when an existing ``visit`` is given, or raises ``ValidationError`` when neither visit nor patient is provided.
+        """
         cleaned_data = super().clean()
         visit = cleaned_data.get("visit")
         patient = cleaned_data.get("patient")
@@ -420,6 +429,7 @@ class MassMeasurementRowForm(forms.Form):
     )
 
     def clean(self):
+        """Validate that weight and height are either both provided or both omitted."""
         cleaned_data = super().clean()
         weight = cleaned_data.get("weight")
         height = cleaned_data.get("height")

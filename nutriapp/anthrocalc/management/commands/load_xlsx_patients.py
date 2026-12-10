@@ -72,6 +72,10 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        """Parse and import patient records, visits, and metrics from a spreadsheet.
+
+        Rolls back database changes after parsing and simulation when ``dry_run`` is true.
+        """
         path = options["file"]
         batch_id = options["batch_id"] or f"bulk_{timezone.localdate():%Y-%m-%d}"
         dry_run = options["dry_run"]
@@ -179,6 +183,10 @@ class Command(BaseCommand):
             self.__counts["zscores_missing"] += 1
 
     def __report(self, parsed, dry_run, quiet_warnings):
+        """Print a summary report of imported children, skipped rows, warnings, and record counts.
+
+        When ``quiet_warnings`` is true, suppresses per-row warning details. When ``dry_run`` is true, indicates that database changes were rolled back.
+        """
         self.stdout.write(self.style.MIGRATE_HEADING("Children"))
         for record in parsed.patients:
             span = ""

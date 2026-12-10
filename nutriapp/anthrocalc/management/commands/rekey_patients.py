@@ -75,6 +75,10 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        """Restore real names in database records from pseudonym key files.
+
+        Rolls back database changes after simulation when ``dry_run`` is true.
+        """
         names, repaired = self.__load(options["rekey"])
         self.stdout.write(f"Loaded {len(names)} pseudonyms from {len(options['rekey'])} file(s).")
         if repaired:

@@ -9,7 +9,11 @@ from django.urls import reverse
 
 
 class Community(models.Model):
-    """Represents a geographical community, village, or sector."""
+    """Geographical and administrative unit (village, sector, or municipality).
+
+    Serves as the highest level of aggregation and reporting for families, patients,
+    and community-wide mass measurement rounds (jornadas).
+    """
 
     name = models.CharField(max_length=200, verbose_name="Nombre de la comunidad")
     municipality = models.CharField(
@@ -37,6 +41,13 @@ class Community(models.Model):
 
 
 class Family(models.Model):
+    """Administrative grouping unit representing a household or kinship group.
+
+    Links related `Patient` records under a primary responsible parent or guardian
+    (`responsible_name`) and associates them with a `Community` and authorized users.
+    Socioeconomic conditions over time are tracked through related `HouseholdStatus` records.
+    """
+
     responsible_name = models.TextField(null=False)
     community = models.ForeignKey(
         Community,
@@ -71,9 +82,12 @@ class Family(models.Model):
 
 
 class WaterSource(models.Model):
+    """Lookup model for household drinking and domestic water sources (e.g. piped, well, river)."""
+
     name = models.CharField(max_length=100, verbose_name="Fuente de agua")
 
     def __str__(self):
+        """Return the name of the water source."""
         return self.name
 
     class Meta:
@@ -82,6 +96,8 @@ class WaterSource(models.Model):
 
 
 class SanitationType(models.Model):
+    """Lookup model for household sanitation and latrine infrastructure types."""
+
     name = models.CharField(max_length=100, verbose_name="Tipo de saneamiento")
 
     def __str__(self):
@@ -93,6 +109,8 @@ class SanitationType(models.Model):
 
 
 class FloorMaterial(models.Model):
+    """Lookup model for dwelling floor construction materials (e.g. dirt, cement, tile)."""
+
     name = models.CharField(max_length=100, verbose_name="Material del piso")
 
     def __str__(self):
@@ -104,6 +122,8 @@ class FloorMaterial(models.Model):
 
 
 class WallMaterial(models.Model):
+    """Lookup model for dwelling wall construction materials (e.g. adobe, wood, concrete block)."""
+
     name = models.CharField(max_length=100, verbose_name="Material de la pared")
 
     def __str__(self):
@@ -115,9 +135,12 @@ class WallMaterial(models.Model):
 
 
 class RoofMaterial(models.Model):
+    """Lookup model for dwelling roof construction materials (e.g. corrugated metal, tile, thatch)."""
+
     name = models.CharField(max_length=100, verbose_name="Material del techo")
 
     def __str__(self):
+        """Return the name of the roof material."""
         return self.name
 
     class Meta:
@@ -126,6 +149,8 @@ class RoofMaterial(models.Model):
 
 
 class HouseholdStatusQuerySet(models.QuerySet):
+    """QuerySet providing point-in-time filtering for household living condition assessments."""
+
     def as_of(self, reference_date):
         """Status records effective on or before reference_date, most recent first."""
         return self.filter(recorded_at__lte=reference_date).order_by("-recorded_at", "-id")
@@ -185,6 +210,13 @@ class HouseholdStatus(models.Model):
 
 
 class Patient(models.Model):
+    """Primary unit of record for longitudinal child growth and nutritional surveillance.
+
+    Tracks individual demographic information, date of birth, baseline birth metrics,
+    maternal education, and risk scores. Linked to a `Family` (and through it, a `Community`).
+    All clinical check-ups (`Visit`) and physical measurements (`Metric`) attach to this model.
+    """
+
     MATERNAL_EDUCATION_CHOICES = (
         ("none", "Ninguna"),
         ("primary", "Primaria"),
@@ -234,9 +266,11 @@ class Patient(models.Model):
 
     @property
     def community(self):
+        """Return the related Community through the patient's family, if assigned."""
         return self.family.community if self.family else None
 
     def save(self, *args, **kwargs):
+        """Save the patient instance, generating an alphanumeric patient code if not provided."""
         if not (self.code or "").strip():
             from .patient_codes import generate_patient_code
 
@@ -244,16 +278,22 @@ class Patient(models.Model):
         super().save(*args, **kwargs)
 
     def get_absolute_url(self):
+        """Return the URL to the detail view for this patient."""
         return reverse("patients:detail", args=[str(self.id)])
 
     def __str__(self):
+        """Return a descriptive label combining the patient's name and family responsible name."""
         return " de ".join([self.name, self.family.responsible_name])
 
     # TODO: moar info
 
 
 class MultipleVisit(models.Model):
-    """Represents a measurement round (jornada) in a specific community."""
+    """Represents a community-wide measurement round or campaign (jornada).
+
+    Aggregates individual child `Visit` records conducted on a specific date within a
+    `Community` under the supervision of a designated coordinator (`responsible_name`).
+    """
 
     community = models.ForeignKey(
         Community,
@@ -273,14 +313,23 @@ class MultipleVisit(models.Model):
         ordering = ["-date"]
 
     def get_absolute_url(self):
+        """Return the URL to the jornada detail view within its community."""
         return reverse("communities:jornada", args=[self.community_id, self.id])
 
     def __str__(self):
+        """Return a formatted label with the community name and jornada date."""
         return f"Jornada {self.community.name} - {self.date.strftime('%Y-%m-%d')}"
 
 
 # A point in time where metrics are taken
 class Visit(models.Model):
+    """A point-in-time clinical check-up or field measurement encounter for a Patient.
+
+    Serves as the parent container linking quantitative physical measurements (`Metric`),
+    qualitative environmental observations (`EnvironmentMetric`), and prescribed interventions
+    (`Action`). May optionally belong to a community-wide `MultipleVisit` (jornada).
+    """
+
     # def __init__(self, *args, **kwargs):
     #     super(Visit, self).__init__(*args, **kwargs)
     #
@@ -304,9 +353,11 @@ class Visit(models.Model):
     )
 
     def get_absolute_url(self):
+        """Return the URL to the detail view for this visit."""
         return reverse("visits:detail", args=[str(self.id)])
 
     def __str__(self):
+        """Return a formatted label with the patient name and visit timestamp."""
         return "{} - {}".format(self.patient.name, self.date)
 
 
@@ -335,9 +386,10 @@ ENVIRONMENT_YES_NO_FLAGS = (
 
 
 class YesNoUnknownField(models.BooleanField):
-    """Yes, no, or unknown. Unknown is stored as NULL.
+    """Yes, no, or unknown tri-state boolean field stored as NULL for unknown.
 
-    The form widget offers Sí / No / Sin dato. NullBooleanField is not used.
+    Uses `YesNoUnknownFormField` as its default form field widget to provide
+    Sí / No / Sin dato options instead of Django's legacy NullBooleanField.
     """
 
     def __init__(self, *args, **kwargs):
@@ -347,6 +399,7 @@ class YesNoUnknownField(models.BooleanField):
         super().__init__(*args, **kwargs)
 
     def formfield(self, **kwargs):
+        """Return a form field configured with the YesNoUnknownFormField widget."""
         from .forms import YesNoUnknownFormField
 
         kwargs["form_class"] = YesNoUnknownFormField
@@ -355,6 +408,13 @@ class YesNoUnknownField(models.BooleanField):
 
 
 class Metric(models.Model):
+    """Quantitative physical measurements and clinical flags recorded during a Visit.
+
+    Stores core anthropometric data (weight in kg, height in cm, MUAC in cm), clinical
+    danger signs, and cached WHO growth standard z-scores (WAZ, HAZ, WHZ, BMI-for-age).
+    Recalculates z-scores and infers recumbent vs. standing posture automatically on save.
+    """
+
     weight = models.FloatField(
         verbose_name="Peso (kg)",
         validators=[MinValueValidator(0.5), MaxValueValidator(150)],
@@ -402,6 +462,10 @@ class Metric(models.Model):
     )  # TODO: check this relationship
 
     def save(self, *args, **kwargs):
+        """Save the metric record, inferring measurement posture and recalculating z-scores.
+
+        When ``standing_or_upright`` is unspecified, infers recumbent posture for ages under 24 months and standing posture for 24 months or older.
+        """
         from .person_utils import calculate_age_at_date, calculate_zscore_for_metric
 
         # A later re-save of a historical row with standing_or_upright=None will
@@ -419,14 +483,22 @@ class Metric(models.Model):
         super(Metric, self).save(*args, **kwargs)
 
     def get_absolute_url(self):
+        """Return the URL to the detail view for this metric."""
         return reverse("metrics:detail", args=[str(self.id)])
 
     def __str__(self):
+        """Return a summary string displaying the recorded weight and height."""
         return "weight: {} - height: {}".format(self.weight, self.height)
 
 
 ## A visit includes a set of metrics, given the living conditions
 class EnvironmentMetric(models.Model):
+    """Qualitative environmental, dietary, and health observations captured during a Visit.
+
+    Records dietary diversity scores (0-9), infant breastfeeding status, immunization
+    schedule progress, and recent illness occurrences alongside free-form clinical notes.
+    """
+
     visit = models.ForeignKey(Visit, on_delete=models.CASCADE)
 
     # Per-visit observations
@@ -442,11 +514,19 @@ class EnvironmentMetric(models.Model):
     notes = models.TextField(null=True, blank=True, verbose_name="Notas")
 
     def __str__(self):
+        """Return a descriptive label referencing the associated visit."""
         return f"Observaciones de entorno: {self.visit}"
 
 
 # Treatments or actions taken to fix the condition
 class Action(models.Model):
+    """Clinical intervention, treatment, or referral action taken during a Visit.
+
+    Records specific treatments or interventions (e.g. therapeutic feeding, micronutrient
+    supplementation, medical referrals, or nutritional counseling) prescribed or executed
+    to improve child health outcomes.
+    """
+
     action_type = models.TextField()
     value = models.TextField()
 

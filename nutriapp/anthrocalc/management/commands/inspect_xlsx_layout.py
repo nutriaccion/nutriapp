@@ -50,6 +50,10 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        """Inspect sheets in a workbook or dump a built-in loader profile.
+
+        When ``dump`` is specified, outputs the named profile JSON; otherwise inspects worksheets in ``file``.
+        """
         if options["dump"]:
             try:
                 self.stdout.write(bulk_import.load_profile(options["dump"]).to_json())
@@ -77,6 +81,10 @@ class Command(BaseCommand):
             self.__inspect(sheet, options)
 
     def __inspect(self, sheet, options):
+        """Detect and display the structural layout and drafted profile for ``sheet``.
+
+        Compares against a reference profile when ``options["compare"]`` is set, and writes the drafted profile JSON to disk when ``options["write"]`` is set.
+        """
         self.stdout.write(
             self.style.MIGRATE_HEADING(
                 f"\n{sheet.title!r} — {sheet.max_row} rows × {sheet.max_column} columns"

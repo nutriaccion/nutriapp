@@ -282,6 +282,10 @@ def pseudonymize(workbook, targets: list[Target], salt: bytes, scope: str) -> tu
 
 
 def run(args) -> int:
+    """Pseudonymize target name columns in ``args.src`` and write the output files.
+
+    Returns 0 on success or dry run, or 1 when formula cells risk losing values without an explicit flag or when no targets are found.
+    """
     workbook = load_workbook(args.src)
     values = load_workbook(args.src, data_only=True)
 

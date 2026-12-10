@@ -51,7 +51,7 @@ class AnthroLoader:
             print(f"Jornadas detectadas: {c}")  ## TODO: maek logging
 
     def calculate_indexes(self):
-
+        """Calculate weight-for-age and height-for-age z-scores for all parsed measurement occasions and store them as DataFrames."""
         valores = pd.DataFrame(index=self.personal_data.index)
         listado_wfaz = []
         listado_hfaz = []

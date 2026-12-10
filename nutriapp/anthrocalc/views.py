@@ -69,6 +69,7 @@ class ExportableListView(ListView):
         return super().get(request, *args, **kwargs)
 
     def export_csv(self):
+        """Return an HTTP CSV response containing all items in the queryset formatted according to ``table_fields``."""
         response = HttpResponse(content_type="text/csv")
         response["Content-Disposition"] = f'attachment; filename="{self.model.__name__.lower()}_list.csv"'
 
@@ -135,6 +136,7 @@ class PatientDetail(DetailView):
     model = Patient
 
     def get_context_data(self, **kwargs):
+        """Return template context data containing chronological visits, calculated nutritional statuses, and measurement counts."""
         context = super().get_context_data(**kwargs)
         visits: BaseManager[Visit] = (
             Visit.objects.filter(patient=self.object).order_by("date").prefetch_related("metric")
@@ -200,6 +202,7 @@ class PatientCreation(CreateView):
     )
 
     def get_initial(self):
+        """Return initial form values populated from matching GET query parameters."""
         initial = super().get_initial()
         if "community" in self.request.GET:
             initial["community"] = self.request.GET["community"]
@@ -329,6 +332,10 @@ class VisitDetail(DetailView):
         return context
 
     def post(self, request, *args, **kwargs):
+        """Assign or unassign the current visit to a jornada based on the submitted form action.
+
+        Displays an error message and redirects when the selected jornada does not belong to the patient's community.
+        """
         self.object = self.get_object()
         if request.POST.get("action") != "assign_jornada":
             return self.get(request, *args, **kwargs)
@@ -416,6 +423,7 @@ class MetricCreation(CreateView):
     form_class = MetricForm
 
     def get_context_data(self, **kwargs):
+        """Return template context data with optional pre-fetched ``visit`` or ``patient`` objects from query parameters."""
         context = super().get_context_data(**kwargs)
         if "visit" in self.request.GET:
             try:
@@ -611,6 +619,7 @@ class CommunityDetail(DetailView):
         return sort if sort in self._ROSTER_SORTS else "name"
 
     def get_context_data(self, **kwargs):
+        """Return template context data containing the community patient roster and visit history."""
         context = super().get_context_data(**kwargs)
         community = self.object
         sort = self._roster_ordering()
@@ -670,6 +679,7 @@ class CommunityDetail(DetailView):
         return context
 
     def export_roster_csv(self):
+        """Return a CSV attachment response containing the community roster and measurement history."""
         response = HttpResponse(content_type="text/csv")
         clean_name = self.object.name.lower().replace(" ", "_")
         response["Content-Disposition"] = f'attachment; filename="comunidad_{clean_name}_listado.csv"'
@@ -796,6 +806,7 @@ class JornadaDetail(DetailView):
         )
 
     def get_context_data(self, **kwargs):
+        """Return template context data with attendee visits, calculated nutritional statuses, and search results for unassigned community patients."""
         context = super().get_context_data(**kwargs)
         visits = list(
             Visit.objects.filter(multiple_visit=self.object)
@@ -816,6 +827,10 @@ class JornadaDetail(DetailView):
         return context
 
     def post(self, request, *args, **kwargs):
+        """Add a patient from the community to the jornada by creating a corresponding visit.
+
+        Displays an error message when the patient does not belong to the jornada's community.
+        """
         self.object = self.get_object()
         if request.POST.get("action") != "add_patient":
             return self.get(request, *args, **kwargs)
@@ -851,6 +866,10 @@ class CommunityMassVisit(View):
     template_name = "anthrocalc/community_mass_visit.html"
 
     def get_patients_data(self, community, multiple_visit=None):
+        """Return patient roster data formatted for mass measurement entry in ``community``.
+
+        When ``multiple_visit`` is given, populates saved measurements and compares against preceding visits; otherwise defaults to the latest historical visit.
+        """
         patients = (
             Patient.objects.filter(family__community=community)
             .select_related("family")
@@ -993,6 +1012,7 @@ class CommunityMassVisit(View):
 
     @staticmethod
     def _row_initial_from_saved(item):
+        """Return initial form dictionary data populated from saved measurement and visit records in ``item``."""
         row = {"patient_id": item["patient"].id}
         metric = item.get("saved_metric")
         visit = item.get("saved_visit")
@@ -1030,6 +1050,10 @@ class CommunityMassVisit(View):
         )
 
     def get(self, request, pk):
+        """Render the mass measurement capture form for ``community``.
+
+        Pre-populates existing measurements and header details when a ``jornada`` query parameter is specified.
+        """
         community = get_object_or_404(Community, pk=pk)
         jornada_id = (request.GET.get("jornada") or "").strip()
         jornada = None
@@ -1059,6 +1083,10 @@ class CommunityMassVisit(View):
         return self._render(request, community, header_form, formset, patients_data, jornada)
 
     def post(self, request, pk):
+        """Save mass measurement entries or individual patient rows for ``community``.
+
+        When ``save_row`` is provided in ``request.POST``, saves only that single patient row and re-renders; otherwise saves all completed rows and redirects to the jornada detail view.
+        """
         community = get_object_or_404(Community, pk=pk)
         raw_jornada_id = (request.POST.get("jornada_id") or "").strip()
         jornada = None
