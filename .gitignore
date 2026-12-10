@@ -1,88 +1,78 @@
-venv/
-*.pyc
-
-.idea/
-/nutriapp/anthrocalc/migrations/*
-/nutriapp/db.sqlite3
-/nutriapp/exports/
-
-# Workbooks, fixtures and backups handled by scripts/nutri_data.sh (might contain sensitive data)
-/data/
-
-#All of this local files should not be commited
-.env
-.postgres_password
-.production_secret_key
-logs/
-static/
-
-# Cant commit ansible host files!
-hosts
-
-# Virtual environments
+# --- Virtual environments ---
 venv/
 .venv/
 env/
 ENV/
-*.egg-info/
 
-# Python
+# --- Python build/packaging artifacts ---
+# Anchored to the repo root on purpose: bare `lib/`, `var/`, `parts/`, ...
+# match ANY directory with that name anywhere in the tree and would
+# silently ignore real source code.
+/build/
+/develop-eggs/
+/dist/
+/downloads/
+/eggs/
+/.eggs/
+/lib/
+/lib64/
+/parts/
+/sdist/
+/var/
+/wheels/
+*.egg
+*.egg-info/
 *.pyc
 *.pyo
 *.pyd
+*.egg
 __pycache__/
-*.egg
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
 .installed.cfg
-*.egg
+.Python
 
-# Testing
+# --- Testing ---
 .pytest_cache/
 .coverage
 htmlcov/
 .tox/
 .hypothesis/
 
-# IDE
+# --- IDE ---
 .idea/
 .vscode/
 *.swp
 *.swo
 *~
-.DS_Store
 
-# Django
+# --- Django ---
 *.sqlite3
 db.sqlite3
 /static/
 /media/
+# Migrations are intentionally NOT tracked (see commit "no migrations on git").
+# Note: `*/migrations/*` alone does NOT match the 4-level app path, keep both.
 */migrations/*
+/nutriapp/anthrocalc/migrations/*
 local_settings.py
+logs/
+static/
 
-# Environment variables
+# --- Environment / secrets ---
 .env
 .env.local
 .env.*.local
-
-# OS
-Thumbs.db
-.DS_Store
-nutriapp/anthrocalc/migrations/*
-
-
-
+.postgres_password
+.production_secret_key
 # Pseudonymization keys map pseudonym back to real names
 scripts/rekey*.csv
+
+# Cant commit ansible host files!
+hosts
+
+# Workbooks, fixtures and backups handled by scripts/nutri_data.sh (might contain sensitive data)
+/data/
+/nutriapp/exports/
+
+# --- OS ---
+Thumbs.db
+.DS_Store
